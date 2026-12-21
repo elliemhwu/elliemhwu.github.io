@@ -1,10 +1,6 @@
-import { projects } from './projects.js';
-
 const dialog = document.querySelector('dialog');
 const get = id => document.getElementById(id);
 const nav = dialog.querySelector('nav');
-const labels = ['成果一', '成果二', '關鍵轉折', '專案紀實'];
-const phases = ['S　現場', 'T　任務', 'A　行動', 'R　成果'];
 const storageKey = 'pm-portfolio-album-v2';
 const collected = new Set();
 let projectId;
@@ -23,14 +19,33 @@ function placePhoto(id) {
   const slot = document.querySelector('[data-photo="' + id + '"]');
   slot.disabled = false;
   slot.classList.add('filled');
-  slot.querySelector('.photo').textContent = projects[id].thumbnail;
+  const photo = projects[id].photo;
+  const frame = slot.querySelector('.photo');
+  frame.textContent = photo.thumbnail;
+  if (photo.image) addImage(frame, photo.image, photo.scene);
   document.querySelector('[data-project="' + id + '"]').hidden = true;
   return slot;
 }
 
-function leaf(label, illustration) {
+function addImage(frame, path, description) {
+  const image = new Image();
+  image.alt = description;
+  image.onload = () => frame.replaceChildren(image);
+  image.src = path;
+}
+
+function leaf(side) {
   const section = document.createElement('section');
-  section.append(element('small', label), element('div', illustration, 'placeholder'));
+  const frame = element('div', side.scene, 'placeholder');
+  if (side.image) addImage(frame, side.image, side.scene);
+  const copy = element('div', '', 'copy');
+  if (side.title) copy.append(element('h2', side.title));
+  if (side.copy) copy.append(element('p', side.copy));
+  if (side.note) copy.append(element('aside', side.note));
+  for (const entry of side.entries || []) {
+    copy.append(element('h3', entry.title), element('p', entry.copy));
+  }
+  section.append(element('small', side.caption), frame, copy);
   return section;
 }
 
@@ -77,7 +92,7 @@ function turnPages(previous, direction) {
   }
 
   const mobile = matchMedia('(max-width:700px)').matches;
-  if (mobile || previous.querySelector('.finish') || pages.querySelector('.finish')) {
+  if (mobile) {
     const cover = layer(previous, 'full');
     const distance = forward ? '-100%' : '100%';
     animations.push(cover.animate([
@@ -115,7 +130,8 @@ function turnPages(previous, direction) {
 window.addEventListener('resize', endTurn);
 
 function render(index) {
-  if (index < 0 || index > 4) return;
+  const last = projects[projectId].pages.length;
+  if (index < 0 || index > last) return;
   if (dialog.open && page === index) return;
   endTurn();
   const direction = index - page;
@@ -125,63 +141,82 @@ function render(index) {
   const previous = dialog.open && direction && !matchMedia('(prefers-reduced-motion: reduce)').matches
     ? snapshot(pages) : null;
   target.replaceChildren();
-  target.className = ['comparison', 'comparison', 'turn', 'record', 'finish'][page];
-  get('count').textContent = page === 4 ? '完成照' : '0' + (page + 1) + ' / 04';
-  if (page < 3) {
-    const captions = page === 2 ? ['THE TURNING POINT　／　起點', 'THE TURNING POINT　／　決策'] :
-      [projectId === 'stage' && page === 0 ? 'BEFORE　／　原備案' : 'BEFORE　／　原流程', 'AFTER　／　實際交付'];
-    project.spreads[page].forEach(([scene, title, copy, note], side) => {
-      const section = leaf(captions[side], scene);
-      section.append(element('h2', title), element('p', copy));
-      if (note) section.append(element('aside', note));
-      target.append(section);
-    });
-  } else if (page === 3) {
-    project.sketches.forEach((scene, side) => {
-      const section = leaf(side ? project.tools : project.period + '　' + project.role, scene);
-      for (const i of [side * 2, side * 2 + 1]) {
-        section.append(element('h3', phases[i]), element('p', project.record[i]));
-      }
-      target.append(section);
-    });
+  const config = project.pages[index];
+  target.className = 'spread ' + (config?.type || 'finish');
+  if (config) {
+    get('count').textContent = [index + 1, last].map(n => String(n).padStart(2, '0')).join(' / ');
+    target.append(...config.sides.map(leaf));
   } else {
-    const photo = leaf('完成照　／　' + project.period, project.photo);
-    photo.append(element('h2', project.title));
-    target.append(photo);
+    get('count').textContent = '完成照';
+    target.append(leaf({
+      ...project.photo, title: project.title, caption: '完成照　／　' + project.period
+    }));
   }
-  for (const section of target.children) {
-    const copy = element('div', '', 'copy');
-    copy.append(...[...section.children].slice(2));
-    section.append(copy);
-  }
-  target.classList.add('spread');
   [...nav.children].forEach((button, i) => button.setAttribute('aria-current', String(page === i)));
   get('prev').disabled = page === 0;
-  get('next').textContent = page < 3 ? '→' : page === 3 ? '看完成照 →' : collected.has(projectId) ? '回到桌面' : '收進相本';
-  get('next').setAttribute('aria-label', page < 3 ? '下一頁' : get('next').textContent);
+  get('next').textContent = page < last - 1 ? '→' : page === last - 1 ? '看完成照 →' : collected.has(projectId) ? '回到桌面' : '收進相本';
+  get('next').setAttribute('aria-label', page < last - 1 ? '下一頁' : get('next').textContent);
   dialog.scrollTop = 0;
   if (previous) turnPages(previous, direction);
 }
 
-labels.forEach((label, index) => {
-  const button = element('button', label);
-  button.onclick = () => render(index);
-  nav.append(button);
-});
-
-for (const button of document.querySelectorAll('[data-project],[data-photo]')) {
-  button.onclick = () => {
-    opener = button;
-    projectId = button.dataset.project || button.dataset.photo;
-    dialog.dataset.theme = projectId;
-    get('case-title').textContent = projects[projectId].title;
-    render(0);
-    dialog.showModal();
-  };
+function openProject(id, button) {
+  opener = button;
+  projectId = id;
+  const project = projects[id];
+  dialog.dataset.theme = project.theme;
+  get('case-title').textContent = project.title;
+  nav.replaceChildren();
+  project.pages.forEach(({label}, index) => {
+    const link = element('button', label);
+    link.onclick = () => render(index);
+    nav.append(link);
+  });
+  render(0);
+  dialog.showModal();
 }
+
+function buildDesk(ids) {
+  const album = document.querySelector('.album');
+  const objects = document.querySelector('.objects');
+  for (const id of ids) {
+    const project = projects[id];
+    const slot = element('button', '', 'slot');
+    slot.dataset.photo = id;
+    slot.disabled = true;
+    slot.setAttribute('aria-label', project.title);
+    slot.append(element('span', '', 'photo'));
+    slot.onclick = () => openProject(id, slot);
+    album.append(slot);
+
+    const button = element('button', '', 'object');
+    button.dataset.project = id;
+    button.setAttribute('aria-label', project.title);
+    const icon = project.icon;
+    if (icon === 'stopwatch' || icon === 'ticket') {
+      const canvas = element('canvas', '', icon);
+      canvas.width = icon === 'ticket' ? 660 : 440;
+      canvas.height = icon === 'ticket' ? 330 : 520;
+      button.append(canvas);
+      if (icon === 'ticket') drawTicket(canvas);
+      else drawStopwatch(canvas);
+    } else {
+      const frame = element('span', project.photo.thumbnail, 'custom-icon');
+      if (icon) addImage(frame, icon, project.title);
+      button.append(frame);
+    }
+    button.append(element('span', project.title, 'tooltip'));
+    button.onclick = () => openProject(id, button);
+    objects.append(button);
+  }
+  const count = Math.max(8, Math.ceil(ids.length / 2) * 2);
+  while (album.children.length < count) album.append(element('span', '', 'slot'));
+  objects.classList.toggle('many', ids.length > 2);
+}
+
 get('prev').onclick = () => render(page - 1);
 get('next').onclick = () => {
-  if (page < 4) return render(page + 1);
+  if (page < projects[projectId].pages.length) return render(page + 1);
   opener = placePhoto(projectId);
   try {
     localStorage.setItem(storageKey, JSON.stringify([...collected]));
@@ -201,15 +236,31 @@ dialog.onclose = () => {
   endTurn();
   opener.focus();
 };
-try {
-  const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
-  if (Array.isArray(saved)) saved.filter(id => Object.hasOwn(projects, id)).forEach(placePhoto);
-} catch {
-  // Start with an empty album when local storage is unavailable.
+async function start() {
+  const ids = [...new Set(projectOrder)];
+  await Promise.all(ids.map(id => new Promise(resolve => {
+    const script = document.createElement('script');
+    script.onload = script.onerror = resolve;
+    script.src = './cases/' + id + '.js';
+    document.head.append(script);
+  })));
+  const loaded = ids.filter(id => projects[id]?.pages?.length && projects[id].photo);
+  const missing = ids.filter(id => !loaded.includes(id));
+  if (missing.length) {
+    get('album-status').className = 'load-error';
+    get('album-status').textContent = '請檢查案例設定檔：' + missing.join(', ');
+  }
+  buildDesk(loaded);
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    if (Array.isArray(saved)) saved.filter(id => loaded.includes(id)).forEach(placePhoto);
+  } catch {
+    // File previews may restrict persistent storage.
+  }
 }
 
-function drawStopwatch() {
-  const ctx = document.querySelector('.stopwatch').getContext('2d');
+function drawStopwatch(canvas) {
+  const ctx = canvas.getContext('2d');
   const ink = '#302723';
   ctx.strokeStyle = ink;
   ctx.lineWidth = 6;
@@ -271,8 +322,8 @@ function drawStopwatch() {
   disc(0,0,12,'#d4aa67');
 }
 
-function drawTicket() {
-  const ctx = document.querySelector('.ticket').getContext('2d');
+function drawTicket(canvas) {
+  const ctx = canvas.getContext('2d');
   const red = '#7a2d2b';
   ctx.fillStyle = '#efd59f';
   ctx.strokeStyle = red;
@@ -310,5 +361,4 @@ function drawTicket() {
     ctx.fill();
   }
 }
-drawStopwatch();
-drawTicket();
+start();
