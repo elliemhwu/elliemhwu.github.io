@@ -30,7 +30,9 @@ function placePhoto(id) {
 function addImage(frame, path, description) {
   const image = new Image();
   image.alt = description;
-  image.onload = () => frame.replaceChildren(image);
+  const fallback = frame.textContent;
+  image.onerror = () => { frame.textContent = fallback; };
+  frame.replaceChildren(image);
   image.src = path;
 }
 
@@ -67,8 +69,8 @@ function snapshot(source) {
   copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
   copy.setAttribute('aria-hidden', 'true');
   copy.inert = true;
-  const originals = source.querySelectorAll('.copy, .placeholder');
-  copy.querySelectorAll('.copy, .placeholder').forEach((node, i) => {
+  const originals = source.querySelectorAll('.spread, .copy, .placeholder');
+  copy.querySelectorAll('.spread, .copy, .placeholder').forEach((node, i) => {
     node.dataset.offset = originals[i].dataset.offset || originals[i].scrollTop;
   });
   return copy;
@@ -141,6 +143,7 @@ function render(index) {
   const previous = dialog.open && direction && !matchMedia('(prefers-reduced-motion: reduce)').matches
     ? snapshot(pages) : null;
   target.replaceChildren();
+  target.scrollTop = 0;
   const config = project.pages[index];
   target.className = 'spread ' + (config?.type || 'finish');
   if (config) {

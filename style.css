@@ -200,3 +200,17 @@ dialog[open] {
   nav { gap: 0; }
   nav button { padding-inline: 3px; font-size: clamp(11px, 3.3vw, 13px); }
 }
+
+/* Keep the controls in view while tall illustrations scroll with their captions. */
+@media (max-width:700px), (max-height:540px) {
+  .case-header, footer { min-height:0; }
+  .spread { overflow-y:auto; grid-template-rows:max-content; grid-auto-rows:max-content; align-content:start; }
+  .spread section { grid-template-rows:auto clamp(180px, 60vw, 300px) auto; }
+  .spread small { padding:.5rem 0; }
+  .spread .copy { overflow:visible; padding-bottom:1rem; }
+  .spread.finish section { grid-row:auto; height:auto; }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  .spread { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .spread section { grid-template-rows:auto 165px auto; }
+}
