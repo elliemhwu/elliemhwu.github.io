@@ -3,21 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="吳孟樺的專案集。從現場需求到可交付方案。">
-<title>吳孟樺｜專案集</title>
+<meta name="description" content="8 年以上軟體開發經驗，從製造自動化到企業系統。翻閱八個從使用者需求到交付的專案。">
+<title>A Problem Solver｜產品與技術專案相本</title>
 <link rel="stylesheet" href="./style.css">
 <script defer src="./projects.js"></script>
 <script defer src="./app.js"></script>
 </head>
 <body>
-<header class="masthead"><span>Ellie Wu</span><span>吳孟樺 · 專案集</span></header>
+<header class="masthead">
+  <strong>A Problem Solver</strong>
+  <div class="links">
+    <button id="about" aria-controls="profile" aria-expanded="false">關於我</button>
+    <button id="browse" aria-controls="directory" aria-expanded="false">案例索引 <span>↘</span></button>
+  </div>
+</header>
 <main>
+<section id="profile" class="insert" hidden>
+  <h2>從寫程式到定義問題</h2>
+  <p>我做過數位看板、跨國人資系統與機臺自動化。面對說不清楚的需求，我會先跟著使用者做一次，找出可以獨立交付的一小段，用原型確認下一步。</p>
+  <p>我希望投入產品管理、技術專案管理、系統分析與整合，尤其關注智慧製造及企業數位轉型。</p>
+  <ol id="history"></ol>
+</section>
+<section class="insert" id="directory" hidden>
+  <h2>案例索引</h2>
+  <div id="entries"></div>
+</section>
+<div class="lead">
+  <div><div class="eyebrow">FIELD NOTES　 /　產品與技術專案相本</div>
+  <h1>從現場找問題，和使用者一起解決。</h1>
+  <p>8 年以上軟體開發經驗　·　製造自動化、企業系統與產品規劃</p></div>
+  <button id="tour">從第一案開始 →</button>
+</div>
+<div class="highlights" aria-label="精選成果"></div>
 <section class="desk" aria-label="專案桌面">
+  <div class="guide"><span id="progress"></span><span>點物件翻閱，點照片重讀</span></div>
   <section class="album" aria-label="專案相本">
   </section>
   <div class="objects"></div>
+  <p id="complete" hidden>相片都收齊了。點任一張照片，重看當時的決定。</p>
   <p id="album-status" class="sr-only" role="status"></p>
 </section>
+<div class="credits">情境插畫為示意，非現場實拍。</div>
 </main>
 <dialog aria-labelledby="case-title">
   <div id="book"><div class="pages">

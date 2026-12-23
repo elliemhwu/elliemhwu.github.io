@@ -17,21 +17,48 @@ function element(tag, text, className) {
 function placePhoto(id) {
   collected.add(id);
   const slot = document.querySelector('[data-photo="' + id + '"]');
-  slot.disabled = false;
+  slot.querySelector('.proof')?.remove();
+  slot.setAttribute('aria-label','重讀　'+projects[id].title);
   slot.classList.add('filled');
   const photo = projects[id].photo;
   const frame = slot.querySelector('.photo');
   frame.textContent = photo.thumbnail;
   if (photo.image) addImage(frame, photo.image, photo.scene);
   document.querySelector('[data-project="' + id + '"]').hidden = true;
+  updateGuide();
   return slot;
 }
 
+function updateGuide() {
+  const total = document.querySelectorAll('[data-photo]').length;
+  get('progress').textContent = '已收藏　' + collected.size + ' / ' + total;
+  const done = collected.size === total;
+  get('complete').hidden = !done;
+  document.querySelector('.objects').hidden = done;
+  get('tour').textContent = done ? '重讀第一案 →' : collected.size ? '繼續翻閱 →' : '從第一案開始 →';
+}
+
 function addImage(frame, path, description) {
+  if (path.startsWith('note:')) {
+    frame.replaceChildren(element('span',path.slice(5),'memo'));
+    return;
+  }
+  if (path.startsWith('plan:')) {
+    const steps = element('ol', '', 'plan');
+    steps.setAttribute('aria-label',description);
+    for (const label of path.slice(5).split('|')) steps.append(element('li',label));
+    frame.replaceChildren(steps);
+    return;
+  }
+  const tile = /^(album|theatre|before|after):([0-8])$/.exec(path);
+  if (tile) {
+    const thumb = tile[1] === 'album' && tile[2] < 8 && frame.matches('.photo,.proof');
+    path = (thumb ? 'images/thumbs/' : 'images/prints/') + tile[1] + '-' + tile[2] + '.webp';
+  }
+  const fallback = frame.textContent;
   const image = new Image();
   image.alt = description;
-  const fallback = frame.textContent;
-  image.onerror = () => { frame.textContent = fallback; };
+  image.onerror = () => { frame.textContent = fallback || description; };
   frame.replaceChildren(image);
   image.src = path;
 }
@@ -69,8 +96,8 @@ function snapshot(source) {
   copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
   copy.setAttribute('aria-hidden', 'true');
   copy.inert = true;
-  const originals = source.querySelectorAll('.spread, .copy, .placeholder');
-  copy.querySelectorAll('.spread, .copy, .placeholder').forEach((node, i) => {
+  const originals = source.querySelectorAll('.copy, .placeholder, .spread');
+  copy.querySelectorAll('.copy, .placeholder, .spread').forEach((node, i) => {
     node.dataset.offset = originals[i].dataset.offset || originals[i].scrollTop;
   });
   return copy;
@@ -143,7 +170,6 @@ function render(index) {
   const previous = dialog.open && direction && !matchMedia('(prefers-reduced-motion: reduce)').matches
     ? snapshot(pages) : null;
   target.replaceChildren();
-  target.scrollTop = 0;
   const config = project.pages[index];
   target.className = 'spread ' + (config?.type || 'finish');
   if (config) {
@@ -152,7 +178,7 @@ function render(index) {
   } else {
     get('count').textContent = '完成照';
     target.append(leaf({
-      ...project.photo, title: project.title, caption: '完成照　／　' + project.period
+      ...project.photo, title: project.title, copy: outcomes[projectId], caption: '完成照　／　' + project.period
     }));
   }
   [...nav.children].forEach((button, i) => button.setAttribute('aria-current', String(page === i)));
@@ -160,7 +186,18 @@ function render(index) {
   get('next').textContent = page < last - 1 ? '→' : page === last - 1 ? '看完成照 →' : collected.has(projectId) ? '回到桌面' : '收進相本';
   get('next').setAttribute('aria-label', page < last - 1 ? '下一頁' : get('next').textContent);
   dialog.scrollTop = 0;
+  target.scrollTop = 0;
   if (previous) turnPages(previous, direction);
+  // Warm only the next pair of animations, after the case has been opened.
+  if (!navigator.connection?.saveData) {
+    for (const side of project.pages[index + 1]?.sides || []) {
+      if (side.image?.endsWith('.gif')) {
+        const next = new Image();
+        next.fetchPriority = 'low';
+        next.src = side.image;
+      }
+    }
+  }
 }
 
 function openProject(id, button) {
@@ -186,7 +223,10 @@ function buildDesk(ids) {
     const project = projects[id];
     const slot = element('button', '', 'slot');
     slot.dataset.photo = id;
-    slot.disabled = true;
+    const proof = element('span', '', 'proof');
+    if (project.photo.image) addImage(proof, project.photo.image, '');
+    slot.append(proof);
+    slot.dataset.number = String(album.children.length + 1).padStart(2,'0');
     slot.setAttribute('aria-label', project.title);
     slot.append(element('span', '', 'photo'));
     slot.onclick = () => openProject(id, slot);
@@ -208,6 +248,7 @@ function buildDesk(ids) {
       if (icon) addImage(frame, icon, project.title);
       button.append(frame);
     }
+    button.append(element('span', project.short || (id === 'pch' ? '測試自動化' : '聖誕劇場'), 'tag'));
     button.append(element('span', project.title, 'tooltip'));
     button.onclick = () => openProject(id, button);
     objects.append(button);
@@ -237,8 +278,46 @@ dialog.onkeydown = event => {
 get('close').onclick = () => dialog.close();
 dialog.onclose = () => {
   endTurn();
-  opener.focus();
+  opener.focus({preventScroll:true});
 };
+function buildIndex(ids) {
+  for (const trigger of [get('about'),get('browse')]) {
+    trigger.onclick = () => {
+      const panel = get(trigger.getAttribute('aria-controls'));
+      const show = panel.hidden;
+      for (const button of document.querySelectorAll('.links button')) {
+        const active = button === trigger && show;
+        get(button.getAttribute('aria-controls')).hidden = !active;
+        button.setAttribute('aria-expanded', String(active));
+      }
+    };
+  }
+  ids.forEach((id,i) => {
+    const project = projects[id];
+    const jump = element('button');
+    jump.dataset.jump = id;
+    jump.append(element('em', String(i+1).padStart(2,'0')), element('strong',project.title),
+      element('span',outcomes[id] || project.period));
+    jump.onclick = () => openProject(id,jump);
+    get('entries').append(jump);
+  });
+  for (const id of ['pch','signage']) {
+    if (!ids.includes(id)) continue;
+    const link = element('button',outcomes[id] + ' ↗');
+    link.onclick = () => openProject(id, link);
+    document.querySelector('.highlights').append(link);
+  }
+  for (const id of ['pch','payee','signage']) {
+    if (!ids.includes(id)) continue;
+    const project = projects[id];
+    const li = element('li');
+    const link = element('button',project.period+'　'+project.title+' ↗');
+    link.onclick = () => openProject(id,link);
+    li.append(link);
+    get('history').append(li);
+  }
+}
+
 async function start() {
   const ids = [...new Set(projectOrder)];
   await Promise.all(ids.map(id => new Promise(resolve => {
@@ -254,6 +333,10 @@ async function start() {
     get('album-status').textContent = '請檢查案例設定檔：' + missing.join(', ');
   }
   buildDesk(loaded);
+  buildIndex(loaded);
+  get('tour').disabled = !loaded.length;
+  get('tour').onclick = () => openProject(loaded.find(id => !collected.has(id)) || loaded[0], get('tour'));
+  updateGuide();
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
     if (Array.isArray(saved)) saved.filter(id => loaded.includes(id)).forEach(placePhoto);

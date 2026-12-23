@@ -11,14 +11,14 @@ projects["stage"] = {
         {
           "caption": "BEFORE　／　原備案",
           "scene": "從播控席望向舞台，筆電上疊著三個視窗",
-          "image": "",
+          "image": "theatre:0",
           "title": "3 處操作",
           "copy": "原備案要切出簡報、在瀏覽器開互動網頁，再從資料夾播放背景音樂。"
         },
         {
           "caption": "AFTER　／　實際交付",
           "scene": "同一個播控席，簡報投影在舞台後方，觀眾舉起手機",
-          "image": "",
+          "image": "theatre:1",
           "title": "1 份簡報",
           "copy": "正式演出時，播控人員在 PowerPoint 裡就能播放影片、音樂，並帶觀眾進入互動網頁。"
         }
@@ -31,14 +31,14 @@ projects["stage"] = {
         {
           "caption": "BEFORE　／　原流程",
           "scene": "舞台側邊，一手拿碼錶，一手拿提示單",
-          "image": "",
+          "image": "theatre:2",
           "title": "最後 10 秒，靠人對時",
           "copy": "每支影片開始前，我得先確認片長，跟播控同步按錶，再提醒前台和燈控準備。"
         },
         {
           "caption": "AFTER　／　實際交付",
-          "scene": "手機倒數顯示 00:10，背景是候場演員與燈控席",
-          "image": "",
+          "scene": "手機顯示倒數，背景是候場演員與燈控席",
+          "image": "theatre:3",
           "title": "切到影片頁，即刻倒數",
           "copy": "我加了自動讀取片長的倒數程式。看一眼手機，就知道何時該提醒前台與燈控。"
         }
@@ -51,14 +51,14 @@ projects["stage"] = {
         {
           "caption": "THE TURNING POINT　／　起點",
           "scene": "節目負責人展示影片與互動原型，月曆圈著演出日",
-          "image": "",
+          "image": "theatre:4",
           "title": "演出日期已定，整合才開始",
           "copy": "節目負責人沒有程式背景，已做出影片與即時互動原型。她臨時找我協助時，能一起測試和彩排的時間都很有限。"
         },
         {
           "caption": "THE TURNING POINT　／　決策",
           "scene": "兩人並肩試播，桌上有時鐘和雙電腦導播備案草圖",
-          "image": "",
+          "image": "theatre:5",
           "title": "先給關鍵技術 2 小時",
           "copy": "我和負責人約定試作時限，先驗證簡報內的即時互動。若行不通，就用雙電腦和導播機。確認可行後，再利用每次彩排補齊播放與提示功能。",
           "note": "2 小時為試作時限。"
@@ -72,7 +72,7 @@ projects["stage"] = {
         {
           "caption": "2026.12　技術可行性評估、播放整合、現場協調",
           "scene": "禮堂電腦的增益集與同步中斷示意",
-          "image": "",
+          "image": "theatre:8",
           "entries": [
             {
               "title": "S　現場",
@@ -87,7 +87,7 @@ projects["stage"] = {
         {
           "caption": "PowerPoint · Web Add-in · Firebase · 手機倒數",
           "scene": "借用筆電、備用電腦與手機倒數的配置",
-          "image": "",
+          "image": "plan:借用相容筆電|保留原機備援|手機倒數提示",
           "entries": [
             {
               "title": "A　行動",
@@ -104,7 +104,7 @@ projects["stage"] = {
   ],
   "photo": {
     "scene": "觀眾席望向舞台，演員站在螢光紅色十字架前，台下亮著手機",
-    "image": "",
+    "image": "album:1",
     "thumbnail": "舞台與十字架"
   }
 };
